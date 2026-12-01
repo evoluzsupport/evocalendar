@@ -20,7 +20,7 @@ export function zohoAccounts(server?: string | null): string {
 }
 export const zohoCalendar = (server?: string | null) => zohoAccounts(server).replace('//accounts.', '//calendar.');
 
-export type ProviderId = 'google' | 'microsoft' | 'zoho' | 'yahoo';
+export type ProviderId = 'google' | 'microsoft' | 'zoho' | 'yahoo' | 'apple';
 export interface ProviderDef { name: string; letter: string; desc: string; kind: 'oauth' | 'caldav'; demoEmail: string; authUrl?: string; tokenUrl?: string; scope?: string; extra?: Record<string, string>; caldavUrl?: string }
 
 export const PROVIDERS: Record<ProviderId, ProviderDef> = {
@@ -35,6 +35,8 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     scope: 'openid,email,ZohoCalendar.calendar.READ,ZohoCalendar.event.READ', extra: { access_type: 'offline', prompt: 'consent' } },
   yahoo: { name: 'Yahoo', letter: 'Y', kind: 'caldav', desc: 'Sync meetings from Yahoo Calendar using an app password.', demoEmail: 'test@yahoo.com',
     caldavUrl: 'https://caldav.calendar.yahoo.com' },
+  apple: { name: 'Apple', letter: 'A', kind: 'caldav', desc: 'Sync one iCloud calendar with its link, or all of them with an app-specific password.', demoEmail: 'test@icloud.com',
+    caldavUrl: 'https://caldav.icloud.com' },
 };
 
 export const cred = (id: string) => ({

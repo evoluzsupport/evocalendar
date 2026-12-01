@@ -1,5 +1,7 @@
 import { PROVIDERS, ProviderId, zohoAccounts, zohoCalendar, cred, DEMO } from './config';
 import { decrypt } from './crypto';
+import { APPLE_FEED, appleFeedUrl, fetchAppleFeed } from './apple';
+import { expandRule } from './recur';
 import { Account, isCookieUser, patchAccount } from './store';
 
 export interface CalEvent { id: string; provider: string; accountEmail: string; title: string; start: string; end: string; allDay: boolean; location?: string; calendarId?: string; calendarName?: string; busy?: boolean; subId?: string; subName?: string }
@@ -157,6 +159,60 @@ function parseIcs(ics: string, a: Account, provider: string, from: Date, to: Dat
   return out; // note: recurring events (RRULE) are only shown for their first instance
 }
 
+// iCloud sends the whole series as one VEVENT with an RRULE, so each occurrence in the range is worked out here.
+type IcsProp = { v: string; p: string };
+const icsText = (v: string) => v.replace(/\\([\\,;nN])/g, (_, c) => (c.toLowerCase() === 'n' ? ' ' : c));
+export function parseAppleIcs(ics: string, a: Account, from: Date, to: Date): CalEvent[] {
+  const items: { props: Record<string, IcsProp>; exdates: IcsProp[] }[] = [];
+  let cur: (typeof items)[number] | null = null, nested = 0;
+  for (const l of ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
+    if (l === 'BEGIN:VEVENT') { cur = { props: {}, exdates: [] }; nested = 0; }
+    else if (!cur) continue;
+    else if (l === 'END:VEVENT') { items.push(cur); cur = null; }
+    else if (l.startsWith('BEGIN:')) nested++; // alarms have their own UID etc.; ignore them
+    else if (l.startsWith('END:')) nested--;
+    else if (!nested) {
+      const i = l.indexOf(':'); if (i < 0) continue;
+      const [name, ...p] = l.slice(0, i).split(';');
+      const prop = { v: l.slice(i + 1), p: p.join(';') };
+      if (name.toUpperCase() === 'EXDATE') cur.exdates.push(prop); else cur.props[name.toUpperCase()] = prop;
+    }
+  }
+  // Occurrences that were edited or cancelled on their own replace the generated one.
+  const moved = new Set(items.filter(x => x.props['RECURRENCE-ID']).map(x => `${x.props.UID?.v}|${+icsDate(x.props['RECURRENCE-ID'].v, x.props['RECURRENCE-ID'].p).d}`));
+  const out: CalEvent[] = [];
+  for (const { props, exdates } of items) {
+    if (!props.DTSTART || props.STATUS?.v === 'CANCELLED') continue;
+    const s = icsDate(props.DTSTART.v, props.DTSTART.p);
+    if (isNaN(+s.d)) continue;
+    const e = props.DTEND ? icsDate(props.DTEND.v, props.DTEND.p).d : new Date(+s.d + (s.allDay ? 864e5 : 36e5));
+    const length = +e - +s.d;
+    let starts = [s.d];
+    if (props.RRULE && !props['RECURRENCE-ID']) {
+      const m = props.DTSTART.v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?/)!;
+      const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+      const real = (w: number) => icsDate(new Date(w).toISOString().replace(/[-:]/g, '').slice(0, s.allDay ? 8 : 15) + (props.DTSTART.v.endsWith('Z') ? 'Z' : ''), props.DTSTART.p).d;
+      const pastUntil = (w: number, until: string) => until.length === 8 ? new Date(w).toISOString().replace(/-/g, '').slice(0, 8) > until : +real(w) > +icsDate(until, props.DTSTART.p).d;
+      const skip = new Set(exdates.flatMap(x => x.v.split(',').map(v => +icsDate(v, x.p).d)));
+      starts = expandRule(props.RRULE.v, wall, +to + 2 * 864e5, pastUntil).map(real).filter(d => !skip.has(+d) && !moved.has(`${props.UID?.v}|${+d}`));
+    }
+    for (const d of starts) {
+      const end = s.allDay ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + Math.round(length / 864e5)) : new Date(+d + length);
+      if (+end <= +from || +d >= +to) continue;
+      out.push({ id: `apple-${props.UID?.v || Math.random()}-${+d}`, provider: 'apple', accountEmail: a.email, allDay: s.allDay,
+        title: icsText(props.SUMMARY?.v || '(no title)'), location: props.LOCATION && icsText(props.LOCATION.v),
+        start: s.allDay ? localStr(d) : d.toISOString(), end: s.allDay ? localStr(end) : end.toISOString() });
+    }
+  }
+  return out;
+}
+
+async function appleFeed(a: Account, from: Date, to: Date): Promise<CalEvent[]> {
+  const url = appleFeedUrl(decrypt(a.password_enc!));
+  if (!url) throw new Error('Reconnect this calendar (invalid iCloud link)');
+  return parseAppleIcs(await fetchAppleFeed(url), a, from, to);
+}
+
 async function caldav(a: Account, from: Date, to: Date): Promise<CalEvent[]> {
   const auth = 'Basic ' + Buffer.from(`${a.email}:${decrypt(a.password_enc!)}`).toString('base64');
   const dav = (url: string, method: string, body: string, depth = '0') =>
@@ -172,13 +228,13 @@ async function caldav(a: Account, from: Date, to: Date): Promise<CalEvent[]> {
   const hUrl = home ? abs(home, pUrl) : pUrl;
   const listing = await dav(hUrl, 'PROPFIND', '<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>', '1');
   const cals = [...listing.matchAll(/<[^>]*response[^>]*>([\s\S]*?)<\/[^>]*response>/gi)]
-    .filter(m => /calendar\s*\/>/i.test(m[1].replace(/<[^>]*collection[^>]*>/gi, '')) || /<[^>]*:calendar\s*\/>|<calendar\s*\/>/i.test(m[1]))
+    .filter(m => /<(?:[\w-]+:)?calendar(?:\s[^<>]*)?\/>/i.test(m[1]))
     .map(m => m[1].match(/<[^>]*href[^>]*>([^<]+)</i)?.[1]).filter(Boolean).map(h => abs(h!, hUrl));
   const ts = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const report = `<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${ts(from)}" end="${ts(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
   const res = await Promise.all((cals.length ? cals : [hUrl]).map(c => dav(c, 'REPORT', report, '1').catch(() => '')));
   const dec = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/<!\[CDATA\[|\]\]>/g, '');
-  return res.flatMap(xml => [...xml.matchAll(/BEGIN:VCALENDAR[\s\S]*?END:VCALENDAR/g)].flatMap(m => parseIcs(dec(m[0]), a, a.provider, from, to)));
+  return res.flatMap(xml => [...xml.matchAll(/BEGIN:VCALENDAR[\s\S]*?END:VCALENDAR/g)].flatMap(m => a.provider === 'apple' ? parseAppleIcs(dec(m[0]), a, from, to) : parseIcs(dec(m[0]), a, a.provider, from, to)));
 }
 
 // ---------- Entry point ----------
@@ -212,6 +268,7 @@ export async function fetchEvents(accounts: Account[], from: Date, to: Date): Pr
       if (a.provider === 'google') return await google(a, from, to);
       if (a.provider === 'microsoft') return await microsoft(a, from, to);
       if (a.provider === 'zoho') return await zoho(a, from, to);
+      if (a.provider === 'apple' && a.caldav === APPLE_FEED && a.password_enc) return await appleFeed(a, from, to);
       if (a.password_enc && a.caldav) return await caldav(a, from, to);
       return [];
     } catch (e: any) { errors.push(`${a.email}: ${e.message}`); return []; }

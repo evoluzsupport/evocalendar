@@ -7,7 +7,7 @@ type Provider = { id: string; name: string; letter: string; desc: string; kind: 
 type Account = { id: string; provider: string; email: string };
 type Page = 'dashboard' | 'calendar' | 'settings' | 'integration';
 type Modal = null | { kind: 'manage'; p: Provider } | { kind: 'connecting'; p: Provider; step: number } | { kind: 'done'; p: Provider; email: string } | { kind: 'caldav'; preset: 'yahoo' | 'other' }
-  | { kind: 'share' } | { kind: 'where'; p: Provider; err?: string } | { kind: 'link'; p: Provider; url: string; count: number; paste: boolean };
+  | { kind: 'apple' } | { kind: 'share'; only?: Account } | { kind: 'where'; p: Provider; err?: string } | { kind: 'link'; p: Provider; url: string; count: number; paste: boolean };
 
 const NAV: { id: Page; label: string; icon: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z' },
@@ -87,6 +87,7 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
   }, [linkP, linkCount, toast]);
 
   async function connect(p: Provider, other = false) {
+    if (p.id === 'apple') return setModal({ kind: 'apple' });
     if (p.kind === 'caldav') return setModal({ kind: 'caldav', preset: 'yahoo' });
     let start: any;
     try { start = await api('/connect/' + p.id, 'POST', { other }); } catch (e: any) { if (other) return setModal({ kind: 'where', p, err: e.message }); return toast(e.message); }
@@ -169,7 +170,7 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
                 const accts = accounts.filter(a => a.provider === p.id);
                 const on = accts.length > 0;
                 return (
-                  <div key={p.id} className="icard" onClick={() => on ? setModal({ kind: 'manage', p }) : setModal({ kind: 'where', p })}>
+                  <div key={p.id} className="icard" onClick={() => on ? setModal({ kind: 'manage', p }) : p.id === 'apple' ? connect(p) : setModal({ kind: 'where', p })}>
                     <div className="ilogo" style={{ background: COLORS[p.id] }}>{p.letter}</div>
                     <h3>{p.name} Connect</h3><p>{p.desc}</p>
                     {accts.map(a => <div key={a.id} className="connected-acct"><i className="cdot" style={{ background: evColor({ provider: a.provider, accountEmail: a.email }) }} />{a.email}</div>)}
@@ -195,16 +196,17 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
               <p className="sub">Connected accounts</p>
               <div className="perm">
                 {accounts.filter(a => a.provider === modal.p.id).map(a => (
-                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0' }}>{a.email}
+                  <div key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '6px 0' }}><span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{a.email}</span>
+                    {a.provider === 'apple' && <button className="btn" onClick={() => setModal({ kind: 'share', only: a })}>Share</button>}
                     <button className="btn danger" onClick={async () => { await api('/accounts/' + a.id, 'DELETE'); setModal(null); load(); toast('Disconnected ' + a.email); }}>Disconnect</button>
                   </div>
                 ))}
               </div>
               <div className="actions"><button className="btn" onClick={() => setModal(null)}>Close</button>
-                <button className="btn primary" onClick={() => setModal({ kind: 'where', p: modal.p })}>Add another account</button></div>
+                <button className="btn primary" onClick={() => modal.p.id === 'apple' ? connect(modal.p) : setModal({ kind: 'where', p: modal.p })}>Add another account</button></div>
             </>
           )}
-          {modal?.kind === 'share' && <ShareModal accounts={accounts} onClose={() => setModal(null)} onToast={toast} />}
+          {modal?.kind === 'share' && <ShareModal accounts={accounts} only={modal.only} onClose={() => setModal(null)} onToast={toast} />}
           {modal?.kind === 'where' && (
             <>
               <Head color={COLORS[modal.p.id]} letter={modal.p.letter} title={`Connect ${modal.p.name}`} />
@@ -252,6 +254,11 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
             <div className="auth"><div className="success">{'✓'}</div>
               <h2 style={{ justifyContent: 'center', marginBottom: 4 }}>{modal.p.name} connected</h2><p className="sub">{modal.email}</p></div>
           )}
+          {modal?.kind === 'apple' && (
+            <AppleForm icloudUrl={providers.find(p => p.id === 'apple')?.caldavUrl || ''} onToast={toast} onCancel={() => setModal(null)} onAdded={load}
+              onShare={async id => { const list = await api<Account[]>('/accounts'); setAccounts(list); const a = list.find(x => x.id === id); setModal(a ? { kind: 'share', only: a } : null); }}
+              onDone={async email => { setModal(null); await load(); toast('Connected: ' + email + '. Syncing meetings…'); }} />
+          )}
           {modal?.kind === 'caldav' && (
             <CaldavForm preset={modal.preset} yahooUrl={providers.find(p => p.id === 'yahoo')?.caldavUrl || ''} onCancel={() => setModal(null)}
               onDone={async email => { setModal(null); await load(); toast('Connected: ' + email + '. Syncing meetings…'); }} />
@@ -266,7 +273,7 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
 type Mine = { id: string; recipient: string; permission: 'details' | 'busy'; accounts: { id: string; provider: string; email: string }[] };
 const PERMS: [string, string, string][] = [['details', 'Can see details', 'titles, times and locations'], ['busy', 'Busy only', 'no titles or locations']];
 
-function ShareModal({ accounts, onClose, onToast }: { accounts: Account[]; onClose: () => void; onToast: (m: string) => void }) {
+function ShareModal({ accounts, only, onClose, onToast }: { accounts: Account[]; only?: Account; onClose: () => void; onToast: (m: string) => void }) {
   const [tab, setTab] = useState<'people' | 'link'>('people');
   return (
     <div style={{ maxHeight: '80vh', overflowY: 'auto' }}>
@@ -274,7 +281,8 @@ function ShareModal({ accounts, onClose, onToast }: { accounts: Account[]; onClo
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Share with people</button>
         <button className={tab === 'link' ? 'on' : ''} onClick={() => setTab('link')}>Share a link</button>
       </div>
-      {tab === 'people' ? <PeopleForm accounts={accounts} onClose={onClose} onToast={onToast} /> : <LinkForm onClose={onClose} onToast={onToast} />}
+      {only && <p className="hint" style={{ marginTop: 0 }}>Sharing only <b>{only.email}</b> ({LABELS[only.provider] || only.provider}).</p>}
+      {tab === 'people' ? <PeopleForm accounts={accounts} only={only} onClose={onClose} onToast={onToast} /> : <LinkForm only={only} onClose={onClose} onToast={onToast} />}
     </div>
   );
 }
@@ -305,12 +313,12 @@ function DirectoryPicker({ emails, setEmails }: { emails: string; setEmails: (v:
   );
 }
 
-function PeopleForm({ accounts, onClose, onToast }: { accounts: Account[]; onClose: () => void; onToast: (m: string) => void }) {
+function PeopleForm({ accounts, only, onClose, onToast }: { accounts: Account[]; only?: Account; onClose: () => void; onToast: (m: string) => void }) {
   const [info, setInfo] = useState<{ available: boolean; domain: string; shares: Mine[] } | null>(null);
   const [emails, setEmails] = useState('');
   const [org, setOrg] = useState(false);
   const [perm, setPerm] = useState<'details' | 'busy'>('details');
-  const [pick, setPick] = useState<Set<string>>(new Set(accounts.map(a => a.id)));
+  const [pick, setPick] = useState<Set<string>>(new Set(only ? [only.id] : accounts.map(a => a.id)));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const reload = useCallback(() => api('/team/shares').then(setInfo).catch(e => setErr(e.message)), []);
@@ -333,6 +341,7 @@ function PeopleForm({ accounts, onClose, onToast }: { accounts: Account[]; onClo
           <label key={a.id} className="check"><input type="checkbox" checked={pick.has(a.id)} onChange={() => setPick(p => { const n = new Set(p); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })} />
             <i className="cdot" style={{ background: evColor({ provider: a.provider, accountEmail: a.email }) }} />{LABELS[a.provider] || a.provider} · {a.email}</label>
         ))}</div>
+      {only && <p className="hint">If someone already has access to your calendar, sharing with them again replaces what they see with the accounts ticked above.</p>}
       {err && <p className="err">{err}</p>}
       <div className="actions"><button className="btn" onClick={onClose}>Close</button>
         <button className="btn primary" disabled={busy || (!emails.trim() && !org)} onClick={async () => {
@@ -365,7 +374,7 @@ function PeopleForm({ accounts, onClose, onToast }: { accounts: Account[]; onClo
   );
 }
 
-function LinkForm({ onClose, onToast }: { onClose: () => void; onToast: (m: string) => void }) {
+function LinkForm({ only, onClose, onToast }: { only?: Account; onClose: () => void; onToast: (m: string) => void }) {
   const [days, setDays] = useState('7');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -373,7 +382,7 @@ function LinkForm({ onClose, onToast }: { onClose: () => void; onToast: (m: stri
   return (
     <>
       <h2>Share your calendar</h2>
-      <p className="sub">Create a read-only link. Anyone who has it can see the full details of every meeting from all your connected accounts, but cannot change anything.</p>
+      <p className="sub">Create a read-only link. Anyone who has it can see the full details of every meeting from {only ? <b>{only.email}</b> : 'all your connected accounts'}, but cannot change anything.</p>
       <div className="field"><label>Link expires after</label>
         <select value={days} onChange={e => { setDays(e.target.value); setUrl(''); }}>
           {[['1', '1 day'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -382,11 +391,12 @@ function LinkForm({ onClose, onToast }: { onClose: () => void; onToast: (m: stri
       {err && <p className="err">{err}</p>}
       <p className="hint">Send the link only to people you trust. It cannot be revoked individually before it expires.</p>
       <div className="actions"><button className="btn" onClick={onClose}>Close</button>
+        {url && <button className="btn" onClick={() => window.open(url, '_blank', 'noopener')}>Open in browser</button>}
         {url
           ? <button className="btn primary" onClick={() => navigator.clipboard.writeText(url).then(() => onToast('Link copied'), () => onToast('Copy failed: select the link and copy it'))}>Copy link</button>
           : <button className="btn primary" disabled={busy} onClick={async () => {
               setBusy(true); setErr('');
-              try { setUrl((await api<{ url: string }>('/share', 'POST', { days: Number(days) })).url); } catch (e: any) { setErr(e.message); }
+              try { setUrl((await api<{ url: string }>('/share', 'POST', { days: Number(days), ...(only ? { accountIds: [only.id] } : {}) })).url); } catch (e: any) { setErr(e.message); }
               setBusy(false);
             }}>{busy ? 'Creating…' : 'Create link'}</button>}</div>
     </>
@@ -457,6 +467,92 @@ function Dashboard({ count, enabled, onGo }: { count: number; enabled: boolean; 
         )}
       </div>
     </section>
+  );
+}
+
+const ICLOUD_CALENDAR = 'https://www.icloud.com/calendar/';
+
+/** Apple has no sign-in button for other apps: connect one calendar with its public link, or all of them with an app-specific password. */
+function AppleForm({ icloudUrl, onCancel, onAdded, onDone, onShare, onToast }: { icloudUrl: string; onCancel: () => void; onAdded: () => void; onDone: (email: string) => void; onShare: (id: string) => void; onToast: (m: string) => void }) {
+  const [mode, setMode] = useState<'one' | 'all'>('one');
+  const [feed, setFeed] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [added, setAdded] = useState<{ id: string; email: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const one = mode === 'one';
+  const openRow = (url: string, label: string) => (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+      <button className="btn" onClick={() => window.open(url, '_blank', 'noopener')}>Open {label} in browser</button>
+      <button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => onToast('Link copied'), () => onToast('Copy failed. The address is ' + url))}>Copy link for another browser</button>
+    </div>
+  );
+  if (added) return (
+    <div className="auth"><div className="success">{'✓'}</div>
+      <h2 style={{ justifyContent: 'center', marginBottom: 4 }}>Calendar connected</h2><p className="sub">{added.email}</p>
+      <p className="hint">You can share just this calendar with another user, by their email or as a read-only link that opens in any browser.</p>
+      <div className="actions" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => onDone(added.email)}>Done</button>
+        <button className="btn primary" onClick={() => onShare(added.id)}>Share this calendar</button></div>
+    </div>
+  );
+  return (
+    <div style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+      <Head color={COLORS.apple} letter="A" title="Connect Apple Calendar" />
+      <div className="seg" style={{ marginBottom: 12, display: 'inline-flex' }}>
+        <button className={one ? 'on' : ''} onClick={() => { setMode('one'); setErr(''); }}>One calendar</button>
+        <button className={one ? '' : 'on'} onClick={() => { setMode('all'); setErr(''); }}>All calendars</button>
+      </div>
+      {one ? (
+        <div className="ysteps asteps">
+          <p className="sub" style={{ marginBottom: 8 }}>Connect a single calendar with its <b>Public Calendar</b> link. No password needed.</p>
+          <ol>
+            <li>Open <a href={ICLOUD_CALENDAR} target="_blank" rel="noreferrer">iCloud Calendar</a> and sign in with your Apple Account.</li>
+            <li>In the calendar list, click the <b>share icon</b> next to the calendar you want.</li>
+            <li>Turn on <b>Public Calendar</b>, then click <b>Copy Link</b>.</li>
+            <li>Paste the link below and press Connect.</li>
+          </ol>
+          <p className="alt"><b>iPhone / iPad:</b> Calendar app → Calendars → ⓘ next to the calendar → turn on Public Calendar → Share Link.<br />
+            <b>Mac:</b> Calendar app → Control-click the calendar → Sharing Settings → tick Public Calendar → copy the URL.</p>
+          {openRow(ICLOUD_CALENDAR, 'iCloud Calendar')}
+        </div>
+      ) : (
+        <div className="ysteps asteps">
+          <p className="sub" style={{ marginBottom: 8 }}>Apple doesn’t accept your normal password here. Create an <b>app-specific password</b> first:</p>
+          <ol>
+            <li>Open <a href="https://account.apple.com/" target="_blank" rel="noreferrer">account.apple.com</a> and sign in (two-factor authentication must be on).</li>
+            <li>Go to <b>Sign-In and Security → App-Specific Passwords</b>.</li>
+            <li>Create one named “OneCalendar” and copy it (xxxx-xxxx-xxxx-xxxx).</li>
+            <li>Enter your Apple Account email below and paste that password.</li>
+          </ol>
+          {openRow('https://account.apple.com/', 'Apple Account')}
+        </div>
+      )}
+      {one ? (
+        <>
+          <div className="field"><label>Public calendar link</label><input value={feed} onChange={e => setFeed(e.target.value)} placeholder="webcal://p00-caldav.icloud.com/published/2/…" autoFocus /></div>
+          <div className="field"><label>Calendar name (optional)</label><input value={name} onChange={e => setName(e.target.value)} placeholder="Uses the name set in iCloud" maxLength={80} /></div>
+          <p className="hint">Anyone who has the public link can read this calendar, so don’t post it publicly. It is encrypted before it is stored. To revoke it, turn Public Calendar off in iCloud.</p>
+        </>
+      ) : (
+        <>
+          <div className="field"><label>Apple Account email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@icloud.com" /></div>
+          <div className="field"><label>App-specific password</label><input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" /></div>
+          <p className="hint">The password is encrypted before it is stored, and is only used to read your calendars.</p>
+        </>
+      )}
+      {err && <p className="err">{err}</p>}
+      <div className="actions"><button className="btn" onClick={onCancel}>Cancel</button>
+        <button className="btn primary" disabled={busy || (one ? !feed.trim() : !email.trim() || !password)} onClick={async () => {
+          setBusy(true); setErr('');
+          try {
+            if (one) { setAdded(await api<{ id: string; email: string }>('/accounts', 'POST', { provider: 'apple', feed: feed.trim(), name: name.trim() })); onAdded(); }
+            else { await api('/accounts', 'POST', { provider: 'apple', email: email.trim(), password, caldav: icloudUrl }); onDone(email.trim()); }
+          } catch (e: any) { setErr(e.message); }
+          setBusy(false);
+        }}>{busy ? 'Checking…' : 'Connect'}</button></div>
+    </div>
   );
 }
 

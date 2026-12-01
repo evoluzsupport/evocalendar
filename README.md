@@ -18,6 +18,7 @@ With no Zoho credentials, dev mode offers a demo login and sample meetings (neve
 4. **Google** (Calendar API enabled) and **Microsoft** (Entra app, Calendars.Read) clients: set `GOOGLE_*` / `MICROSOFT_*`.
    Redirect URI for both: `<BASE_URL>/api/oauth/callback`.
 5. Yahoo and Hostinger/custom domains use CalDAV with an app/mailbox password (no OAuth app needed).
+6. Apple (iCloud) needs no server setup. See below.
 
 See `.env.example` for every variable.
 
@@ -46,6 +47,17 @@ See `.env.example` for every variable.
    Integration → Microsoft → Connect. Meetings sync read-only from the account's main calendar via Microsoft Graph.
    Unverified publishers show a warning on the consent screen until publisher verification is done; it still works.
 
+## Apple (iCloud) calendars
+Integration → Apple Connect offers two ways in:
+- **One calendar:** at icloud.com/calendar click the share icon next to the calendar, turn on **Public Calendar** and copy the
+  `webcal://…icloud.com/published/…` link. Anyone with that link can read the calendar; turn Public Calendar off to revoke it.
+- **All calendars:** an app-specific password from account.apple.com → Sign-In and Security (needs two-factor authentication).
+
+**Sharing one calendar:** right after connecting (or later from the Apple card → Share) share only that calendar with
+teammates by email (needs Supabase) or as a read-only link that opens in any browser. A teammate has one share per owner, so
+sharing with them again replaces what they see. Turning off Public Calendar in iCloud stops the sync for everyone.
+
 ## How sync works
 Meetings are fetched live from each provider for the visible date range, on every navigation, every 30 s while open,
-and when the tab regains focus. Recurring events from CalDAV accounts show only their first instance.
+and when the tab regains focus. Recurring events from Yahoo and other CalDAV accounts show only their first instance
+(Apple calendars show every occurrence).

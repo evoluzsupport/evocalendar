@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type Ev = { id: string; provider: string; accountEmail: string; title: string; start: string; end: string; allDay: boolean; location?: string; calendarId?: string; calendarName?: string; busy?: boolean; subId?: string; subName?: string };
 
-export const COLORS: Record<string, string> = { google: 'var(--google)', microsoft: 'var(--ms)', zoho: 'var(--zoho)', yahoo: 'var(--yahoo)', other: 'var(--other)' };
-export const LABELS: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', zoho: 'Zoho', yahoo: 'Yahoo', other: 'Other', shared: 'Shared' };
+export const COLORS: Record<string, string> = { google: 'var(--google)', microsoft: 'var(--ms)', zoho: 'var(--zoho)', yahoo: 'var(--yahoo)', apple: 'var(--apple)', other: 'var(--other)' };
+export const LABELS: Record<string, string> = { google: 'Google', microsoft: 'Microsoft', zoho: 'Zoho', yahoo: 'Yahoo', apple: 'Apple', other: 'Other', shared: 'Shared' };
 
 // Each connected account gets its own colour: 1st account of a provider = brand colour, others = distinct shades.
 const SHADES: Record<string, string[]> = {
@@ -12,6 +12,7 @@ const SHADES: Record<string, string[]> = {
   microsoft: ['#0f6cbd', '#0a3a6b', '#2a8fa8', '#6b5bd2'],
   zoho: ['#e42527', '#a31517', '#f06a3a', '#c2417a'],
   yahoo: ['#6001d2', '#3b0a85', '#9b4dff', '#8a2f9e'],
+  apple: ['#1d1d1f', '#57606a', '#8b5e34', '#374785'],
   other: ['#0b8a6a', '#056046', '#3aa655', '#127a8a'],
 };
 export type Acct = { id: string; provider: string; email: string };
