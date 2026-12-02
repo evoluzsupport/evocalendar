@@ -219,35 +219,37 @@ aside{position:sticky;top:0;height:100vh}
 .asteps .alt{margin:10px 0 0;color:#374151;line-height:1.5}
 
 /* =====================================================================
-   Shopify-admin style theme: black + white + yellow
+   Shopify-admin style theme: black + white + blue (from the logo)
    (loaded last, so it overrides the colours above)
    ===================================================================== */
 :root{
   --bg:#f1f1f1; --card:#fff; --ink:#1a1a1a; --muted:#616161; --line:#e3e3e3;
-  --accent:#1a1a1a; --accent-soft:#fff8d6;
-  --yellow:#ffd60a; --yellow-dark:#e6bd00; --yellow-soft:#fff8d6;
+  --accent:#1a1a1a; --accent-soft:#eaf0ff;
+  --brand:#0a3dff; --brand-dark:#0028d6; --brand-soft:#eaf0ff; --cyan:#4dd0f8;
+  --grad:linear-gradient(135deg,#0030ff,#4dd0f8);
+  --head:var(--font-slab),'Roboto Slab',Georgia,serif;
   --ok:#0c5132; --ok-bg:#cdfee1;
   --shadow:0 1px 0 rgba(26,26,26,.07),0 0 0 1px rgba(26,26,26,.06);
 }
-body{font-family:Inter,-apple-system,BlinkMacSystemFont,"San Francisco","Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font-inter),Inter,-apple-system,BlinkMacSystemFont,"San Francisco","Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
 a{color:#005bd3}
 :focus-visible{outline:2px solid #005bd3;outline-offset:1px}
 
-/* Sidebar: black frame, yellow active item */
+/* Sidebar: black frame, blue active item */
 .app{grid-template-columns:240px 1fr}
 aside{background:#1a1a1a;color:#e3e3e3;padding:14px 10px}
 .brand{color:#fff;font-size:16px;padding:6px 8px 18px;gap:10px;letter-spacing:-.01em}
-.brand .logo{background:var(--yellow);color:#1a1a1a;font-weight:800;border-radius:8px;font-size:13px}
+.brand .logo{background:var(--brand);color:#fff;font-weight:800;border-radius:8px;font-size:13px}
 .nav{padding:8px 10px;border-radius:8px;color:#e3e3e3;font-weight:550}
 .nav:hover{background:#303030;color:#fff}
-.nav.active{background:var(--yellow);color:#1a1a1a;font-weight:650}
+.nav.active{background:var(--brand);color:#fff;font-weight:650}
 .side-h{color:#8a8a8a}
 .side-cal{color:#e3e3e3}.side-cal:hover{background:#303030}
-.side-cal input{accent-color:var(--yellow)}
+.side-cal input{accent-color:var(--brand)}
 .side-cal em{border-color:#4a4a4a;color:#b5b5b5}
 .side-empty{color:#8a8a8a}
 .usercard{border-top-color:#303030}
-.usercard .avatar{background:var(--yellow);color:#1a1a1a}
+.usercard .avatar{background:var(--brand);color:#fff}
 .usercard .who small{color:#9a9a9a}
 .usercard .btn{background:#303030;color:#fff;border-color:#4a4a4a}
 .usercard .btn:hover{background:#3d3d3d}
@@ -264,8 +266,8 @@ main{padding:24px 32px}
 .btn{border:0;background:#fff;color:var(--ink);border-radius:8px;padding:7px 14px;font-weight:550;box-shadow:inset 0 -1px 0 rgba(0,0,0,.2),inset 0 0 0 1px rgba(0,0,0,.12),0 1px 0 rgba(26,26,26,.05)}
 .btn:hover{filter:none;background:#f7f7f7}
 .btn:active{background:#ebebeb}
-.btn.primary{background:#303030;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(26,26,26,.4)}
-.btn.primary:hover{background:#1a1a1a}
+.btn.primary{background:var(--brand);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 rgba(0,40,214,.5)}
+.btn.primary:hover{background:var(--brand-dark)}
 .btn.danger{color:#8e1f0b}
 .btn.danger:hover{background:#fff4f4}
 .btn:disabled{opacity:.5}
@@ -281,13 +283,13 @@ input[type=color]{box-shadow:none}
 /* Segmented control and chips */
 .seg{border:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);background:#f1f1f1;padding:2px;gap:2px}
 .seg button{border-radius:6px;color:var(--muted);font-weight:550;padding:5px 12px}
-.seg button.on{background:var(--yellow);color:#1a1a1a;box-shadow:0 1px 0 rgba(26,26,26,.15)}
+.seg button.on{background:var(--brand);color:#fff;box-shadow:0 1px 0 rgba(26,26,26,.15)}
 .chip{border:0;box-shadow:var(--shadow);font-weight:550}
 .chip em{background:#f1f1f1}
 
 /* Integration cards */
 .icard{border-radius:12px;padding:18px}
-.icard:hover{box-shadow:0 0 0 2px var(--yellow),0 4px 12px rgba(26,26,26,.1);transform:none}
+.icard:hover{box-shadow:0 0 0 2px var(--brand),0 4px 12px rgba(26,26,26,.1);transform:none}
 .icard.add{box-shadow:none;border:1.5px dashed #b5b5b5;background:transparent}
 .icard.add:hover{border-color:#1a1a1a;box-shadow:none;background:#fff}
 .icard.add .plus{border-color:#8a8a8a;color:#616161}
@@ -299,8 +301,8 @@ input[type=color]{box-shadow:none}
 .overlay{background:rgba(0,0,0,.5)}
 .modal{border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 24px 48px rgba(0,0,0,.25)}
 .perm{background:#f7f7f7;border-radius:8px}
-.guide li{background:var(--yellow-soft);border-color:#f0e08a;border-radius:8px}
-.guide li::before{background:var(--yellow);color:#1a1a1a}
+.guide li{background:var(--brand-soft);border-color:#c9d6ff;border-radius:8px}
+.guide li::before{background:var(--brand);color:#fff}
 .ysteps{background:#f7f7f7;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:10px}
 .ysteps a,.asteps a{color:#005bd3}
 .asteps{background:#f7f7f7;box-shadow:inset 0 0 0 1px var(--line)}
@@ -309,11 +311,11 @@ input[type=color]{box-shadow:none}
 .toast{background:#1a1a1a;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .spinner{border-color:#e3e3e3;border-top-color:#1a1a1a}
 .steps li.doing .ic{border-color:#1a1a1a;border-top-color:transparent}
-.sync .dot.spin{background:var(--yellow-dark)}
+.sync .dot.spin{background:var(--brand-dark)}
 
-/* Calendar: yellow marks today */
-.tg-head .hd.today b{background:var(--yellow);color:#1a1a1a}
-.mc.today .num{background:var(--yellow);color:#1a1a1a}
+/* Calendar: blue marks today */
+.tg-head .hd.today b{background:var(--brand);color:#fff}
+.mc.today .num{background:var(--brand);color:#fff}
 .tg-head,.mg .hd{background:#f7f7f7}
 .day:hover{background-color:#fffdf0}
 .tg,.mg{border:1px solid var(--grid)}
@@ -321,7 +323,7 @@ input[type=color]{box-shadow:none}
 @media(max-width:820px){.app{grid-template-columns:1fr}}
 
 /* =====================================================================
-   Calendar: light, airy grid with yellow "today" and soft event cards
+   Calendar: light, airy grid with blue "today" and soft event cards
    ===================================================================== */
 :root{--grid:#d6d6d6;--grid-soft:#ececec}
 .tg,.mg{border:0;box-shadow:var(--shadow);border-radius:12px}
@@ -330,7 +332,7 @@ input[type=color]{box-shadow:none}
 .tg-head .hd{color:var(--muted);font-weight:550;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:10px 4px 8px}
 .tg-head .hd b{color:var(--ink);font-size:16px;font-weight:650;letter-spacing:0;text-transform:none;min-width:30px;height:30px}
 .tg-head .hd.today{color:var(--ink)}
-.tg-head .hd.today b{background:var(--yellow);color:#1a1a1a}
+.tg-head .hd.today b{background:var(--brand);color:#fff}
 .tg-head .hd:not(:first-child){border-left:1px solid var(--grid-soft)}
 .allday-l{color:var(--muted);font-size:10.5px}
 .tg-head .allday-l,.tg-head .allday{border-top:1px solid var(--grid-soft)}
@@ -344,9 +346,9 @@ input[type=color]{box-shadow:none}
   background:
     repeating-linear-gradient(to bottom,transparent 0 calc(var(--hp,48px) - 1px),var(--grid) calc(var(--hp,48px) - 1px) var(--hp,48px)),
     repeating-linear-gradient(to bottom,transparent 0 calc(var(--hp,48px) / 2 - 1px),var(--grid-soft) calc(var(--hp,48px) / 2 - 1px) calc(var(--hp,48px) / 2))}
-.day.today{background-color:#fffbe6}
+.day.today{background-color:#f3f6ff}
 .day:hover{background-color:#fafafa}
-.day.today:hover{background-color:#fff8d6}
+.day.today:hover{background-color:#e8eeff}
 
 /* events: soft cards with a darker left edge */
 .tev{border:0;border-left:3px solid rgba(0,0,0,.35);border-radius:6px;box-shadow:0 1px 2px rgba(26,26,26,.2);padding:3px 7px}
@@ -354,13 +356,13 @@ input[type=color]{box-shadow:none}
 .pill{border-radius:6px;font-weight:550}
 .nowline{background:#e22c2c}
 .nowline::before{background:#e22c2c}
-.nowline i{background:#1a1a1a;color:var(--yellow)}
+.nowline i{background:#1a1a1a;color:var(--cyan)}
 
 /* month view */
 .mg .hd{background:#fff;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:550;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid-soft)}
 .mc{border-right:1px solid var(--grid-soft);border-bottom:1px solid var(--grid-soft)}
 .mc.dim{background:#f7f7f7}
-.mc.today{background:#fffbe6}
+.mc.today{background:#f3f6ff}
 .mc .num{font-weight:550}
 .mev{border-radius:5px;font-weight:550}
 .more{color:var(--ink);font-weight:550}
@@ -369,3 +371,17 @@ input[type=color]{box-shadow:none}
 .cal-tools .btn{min-width:34px}
 .legend .chip{background:#fff}
 .sync{color:var(--muted)}
+
+/* logo image in the sidebar */
+.brand{padding:8px 8px 18px}
+.brand img{display:block;height:34px;width:auto;max-width:100%}
+
+/* Fonts: Roboto Slab (like the logo lettering) for headings and big numbers, Inter for everything else */
+h1,h2,h3,.ph h1,.stat .n,.modal h2,.tg-head .hd b,.mc .num,.brand{font-family:var(--head)}
+.ph h1{font-weight:700;letter-spacing:-.01em}
+.stat .n{font-weight:700}
+.tg-head .hd b{font-weight:700}
+.icard h3{font-weight:700}
+.mc .num{font-weight:600}
+
+.brand img{height:40px}

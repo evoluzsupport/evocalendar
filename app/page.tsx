@@ -29,7 +29,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     <div className="lp">
       <div className="lp-top">Every meeting from every inbox, in <b>one calendar</b></div>
       <header className="lp-nav">
-        <a className="lp-brand" href="/"><span className="lp-logo">OC</span>OneCalendar</a>
+        <a className="lp-brand" href="/" aria-label="OneCalendar"><img src="/logo.png" alt="OneCalendar" /></a>
         <nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#providers">Integrations</a></nav>
         <a className="lp-btn primary" href="/api/auth/zoho">Sign in</a>
       </header>
@@ -83,7 +83,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
 
       <section className="lp-final">
         <h2>Ready to see your whole week?</h2>
-        <a className="lp-btn yellow big" href="/api/auth/zoho"><span className="lp-z">Z</span>Sign in with Zoho</a>
+        <a className="lp-btn blue big" href="/api/auth/zoho"><span className="lp-z">Z</span>Sign in with Zoho</a>
       </section>
 
       <footer className="lp-foot">

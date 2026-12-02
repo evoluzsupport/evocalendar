@@ -108,7 +108,7 @@ export default function EvoCalendar({ user }: { user: { name: string; email: str
   return (
     <div className="app">
       <aside>
-        <div className="brand"><div className="logo">OC</div>OneCalendar</div>
+        <div className="brand"><img src="/logo-light.png" alt="OneCalendar" /></div>
         {NAV.map(n => (
           <div key={n.id} className={'nav' + (page === n.id ? ' active' : '')} onClick={() => setPage(n.id)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={n.icon} /></svg>{n.label}
