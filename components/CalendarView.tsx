@@ -186,7 +186,7 @@ function TimeGrid({ days, events, now, onOpen }: { days: Date[]; events: Ev[]; n
           {days.map(d => {
             const timed = evs.filter(e => !e.allDay && overlapsDay(e, d)).map(e => ({ ...e, s: new Date(Math.max(+e.s, +d)), e2: new Date(Math.min(+e.e2, +addDays(d, 1))) }));
             return (
-              <div key={+d} className="day">
+              <div key={+d} className={'day' + (sameDay(d, now) ? ' today' : '')}>
                 {layout(timed).map(({ ev, col, cols: n }) => {
                   const top = (ev.s.getHours() * 60 + ev.s.getMinutes()) / 60 * HP;
                   const h = Math.max(20, (+ev.e2 - +ev.s) / 3600000 * HP - 2);

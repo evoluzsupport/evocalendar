@@ -319,3 +319,53 @@ input[type=color]{box-shadow:none}
 .tg,.mg{border:1px solid var(--grid)}
 .site-foot{background:#fff;border-top-color:var(--line)}
 @media(max-width:820px){.app{grid-template-columns:1fr}}
+
+/* =====================================================================
+   Calendar: light, airy grid with yellow "today" and soft event cards
+   ===================================================================== */
+:root{--grid:#d6d6d6;--grid-soft:#ececec}
+.tg,.mg{border:0;box-shadow:var(--shadow);border-radius:12px}
+.tg-bar{background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;color:var(--muted)}
+.tg-head{background:#fff;border-bottom:1px solid var(--grid)}
+.tg-head .hd{color:var(--muted);font-weight:550;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:10px 4px 8px}
+.tg-head .hd b{color:var(--ink);font-size:16px;font-weight:650;letter-spacing:0;text-transform:none;min-width:30px;height:30px}
+.tg-head .hd.today{color:var(--ink)}
+.tg-head .hd.today b{background:var(--yellow);color:#1a1a1a}
+.tg-head .hd:not(:first-child){border-left:1px solid var(--grid-soft)}
+.allday-l{color:var(--muted);font-size:10.5px}
+.tg-head .allday-l,.tg-head .allday{border-top:1px solid var(--grid-soft)}
+.allday{border-left:1px solid var(--grid-soft)}
+.gutter{border-right:1px solid var(--grid-soft)}
+.gutter span{color:var(--muted);font-weight:500;font-size:10.5px}
+.gutter span.minor{color:#8a8a8a}
+
+/* hour lines solid but light, half-hour lines dashed */
+.day{border-left:1px solid var(--grid-soft);
+  background:
+    repeating-linear-gradient(to bottom,transparent 0 calc(var(--hp,48px) - 1px),var(--grid) calc(var(--hp,48px) - 1px) var(--hp,48px)),
+    repeating-linear-gradient(to bottom,transparent 0 calc(var(--hp,48px) / 2 - 1px),var(--grid-soft) calc(var(--hp,48px) / 2 - 1px) calc(var(--hp,48px) / 2))}
+.day.today{background-color:#fffbe6}
+.day:hover{background-color:#fafafa}
+.day.today:hover{background-color:#fff8d6}
+
+/* events: soft cards with a darker left edge */
+.tev{border:0;border-left:3px solid rgba(0,0,0,.35);border-radius:6px;box-shadow:0 1px 2px rgba(26,26,26,.2);padding:3px 7px}
+.tev:hover{filter:none;box-shadow:0 0 0 2px #1a1a1a,0 4px 10px rgba(0,0,0,.2)}
+.pill{border-radius:6px;font-weight:550}
+.nowline{background:#e22c2c}
+.nowline::before{background:#e22c2c}
+.nowline i{background:#1a1a1a;color:var(--yellow)}
+
+/* month view */
+.mg .hd{background:#fff;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:550;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid-soft)}
+.mc{border-right:1px solid var(--grid-soft);border-bottom:1px solid var(--grid-soft)}
+.mc.dim{background:#f7f7f7}
+.mc.today{background:#fffbe6}
+.mc .num{font-weight:550}
+.mev{border-radius:5px;font-weight:550}
+.more{color:var(--ink);font-weight:550}
+
+/* toolbar above the grid */
+.cal-tools .btn{min-width:34px}
+.legend .chip{background:#fff}
+.sync{color:var(--muted)}
