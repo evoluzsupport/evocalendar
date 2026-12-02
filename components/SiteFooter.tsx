@@ -1,8 +1,8 @@
 // Update these URLs if your site uses different paths.
 export const FOOTER_LINKS = {
   home: 'https://evoluz.tech',
-  privacy: 'https://evoluz.tech/privacy-policy',
-  terms: 'https://evoluz.tech/terms-of-service',
+  privacy: '/privacy-policy',
+  terms: '/terms-of-service',
 };
 
 export default function SiteFooter() {

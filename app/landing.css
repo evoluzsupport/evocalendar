@@ -87,3 +87,13 @@
 .lp-hero h1{font-weight:800;letter-spacing:-.03em}
 .lp-sec h2,.lp-final h2{font-weight:800}
 .lp-feat h3,.lp-steps h3{font-weight:700}
+
+/* Privacy Policy and Terms of Service */
+.lp-legal{max-width:760px;margin:0 auto;padding:40px 24px 72px;font-size:15.5px;line-height:1.7}
+.lp-legal h1{font-size:clamp(32px,5vw,46px);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+.lp-legal h2{font-size:20px;margin:34px 0 8px}
+.lp-legal p,.lp-legal li{color:#3d3d3d}
+.lp-legal ul{padding-left:20px;margin:8px 0}
+.lp-legal li{margin:6px 0}
+.lp .lp-legal a:not(.lp-btn){color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.lp-updated{color:var(--mut);font-size:13.5px;margin:0 0 22px}

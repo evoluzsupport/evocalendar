@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/session';
 import './landing.css';
+import { FOOTER_LINKS } from '@/components/SiteFooter';
 
 const PROVIDERS = [
   { n: 'Google', c: '#1a73e8', l: 'G' }, { n: 'Outlook', c: '#0f6cbd', l: 'O' }, { n: 'Hotmail', c: '#0b57d0', l: 'H' },
@@ -14,13 +15,6 @@ const FEATURES = [
   { t: 'Secure by design', d: 'Sign in with your Zoho account. Mailbox access is read-only and tokens are stored server-side only.', i: '🔒' },
   { t: 'Detect clashes early', d: 'Overlapping meetings from different accounts sit side by side, so double-bookings are obvious.', i: '👀' },
 ];
-
-// Update these URLs if your site uses different paths.
-const FOOTER_LINKS = {
-  home: 'https://evoluz.tech',
-  privacy: 'https://evoluz.tech/privacy-policy',
-  terms: 'https://evoluz.tech/terms-of-service',
-};
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await currentUser()) redirect('/app');
